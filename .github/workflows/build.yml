@@ -68,8 +68,7 @@ jobs:
             --annotation "index:org.opencontainers.image.description=${{ env.IMAGE_NAME }} docker image" \
             --tag "$IMAGE:latest" \
             --tag "$IMAGE:$TAG" \
-            "$IMAGE:build-$RUN_ID-amd64" \
-            "$IMAGE:build-$RUN_ID-arm64"
+            "$IMAGE:build-$RUN_ID-amd64"
       
       - name: Remove temporary architecture tags
         env:
