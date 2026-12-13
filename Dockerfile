@@ -41,8 +41,8 @@ ENV SERVER_USER="cod2srvuser"
 WORKDIR /home/${SERVER_USER}
 ENV HOME=/home/${SERVER_USER}
 
-RUN addgroup -g 1000 ${SERVER_USER} && \
-  adduser -D -u 1000 -G ${SERVER_USER} ${SERVER_USER}
+RUN groupadd --gid 1000 ${SERVER_USER} && \
+    useradd --uid 1000 --gid ${SERVER_USER} --create-home --shell /bin/sh ${SERVER_USER}
 
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN set -eux; \
@@ -69,7 +69,7 @@ RUN mkdir -p /home/${SERVER_USER}/.callofduty2/main/ && \
  chown -R ${SERVER_USER}:${SERVER_USER} /home/${SERVER_USER}/.callofduty2
 
  # Game files (original CoD2 .iwd files, server.cfg) and mods (loaded with fs_game mods/<name>) are mounted here
-VOLUME [ "/home/cod2/main", "/home/cod2/mods" ]
+VOLUME [ "/home/${SERVER_USER}/main", "/home/${SERVER_USER}/mods" ]
 
 # Game port (UDP)
 EXPOSE 28960/udp
