@@ -4,7 +4,7 @@ FROM --platform=linux/amd64 debian:bookworm-slim AS build
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
 RUN set -eux; \
-    export DEBIAN_FRONTEND=noninteractive;
+    export DEBIAN_FRONTEND=noninteractive; \
     dpkg --add-architecture i386; \
     $APT update; \
     $APT install ca-certificates gpgv wget git make cmake ninja-build g++-multilib libssl-dev:i386; \
@@ -46,7 +46,7 @@ RUN addgroup -g 1000 ${SERVER_USER} && \
 
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN set -eux; \
-    export DEBIAN_FRONTEND=noninteractive;
+    export DEBIAN_FRONTEND=noninteractive; \
     dpkg --add-architecture i386; \
     $APT update; \
     $APT install ca-certificates wget libc6-i386 libstdc++5:i386; \
