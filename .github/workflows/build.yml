@@ -1,0 +1,123 @@
+name: Build and publish
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '22 02 * * *'
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: cod2x-docker
+
+  BUILDKIT_PROGRESS: plain
+  FORCE_COLOR: "1"
+  TERM: xterm-256color
+
+# Prevent overlapping runs from publishing conflicting tags.
+concurrency:
+  group: build-and-publish
+  cancel-in-progress: false
+
+jobs:
+  build-amd64:
+    name: Build amd64
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Set build tag
+        id: meta
+        run: echo "tag=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push amd64
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: true
+          sbom: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:build-${{ github.run_id }}-amd64
+
+      - name: Create multi-platform manifest
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          RUN_ID: ${{ github.run_id }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          docker buildx imagetools create \
+            --annotation "index:org.opencontainers.image.description=${{ env.IMAGE_NAME }} docker image" \
+            --tag "$IMAGE:latest" \
+            --tag "$IMAGE:$TAG" \
+            "$IMAGE:build-$RUN_ID-amd64" \
+            "$IMAGE:build-$RUN_ID-arm64"
+      
+      - name: Remove temporary architecture tags
+        env:
+          OWNER: ${{ github.repository_owner }}
+          PACKAGE: ${{ env.IMAGE_NAME }}
+          RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Determine GitHub owner type
+          OWNER_TYPE=$(gh api "/users/${OWNER}" --jq '.type')
+
+          if [[ "$OWNER_TYPE" == "Organization" ]]; then
+            API_PREFIX="orgs"
+          else
+            API_PREFIX="users"
+          fi
+          
+          BASE_API="/${API_PREFIX}/${OWNER}/packages/container/${PACKAGE}/versions"
+          
+          VERSIONS=$(gh api --paginate "${BASE_API}?per_page=100")
+          
+          for ARCH in amd64 arm64; do
+            TAG="build-${RUN_ID}-${ARCH}"
+            echo "Removing temporary tag: ${TAG}"
+            VERSION_IDS=$(echo "$VERSIONS" | jq -r --arg tag "$TAG" '.[] | select(.metadata.container.tags[]? == $tag) | .id')
+            if [[ -z "$VERSION_IDS" ]]; then
+              echo "Tag not found or already removed: ${TAG}"
+              continue
+            fi
+
+            while IFS= read -r VERSION_ID; do
+              [[ -z "$VERSION_ID" ]] && continue
+              gh api --method DELETE \
+                "${BASE_API}/${VERSION_ID}"
+              echo "Successfully deleted package version: ${VERSION_ID}"
+            done <<< "$VERSION_IDS"
+          done
+      
+      - name: Clean up old image versions
+        uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          packages: ${{ env.IMAGE_NAME }}
+          exclude-tags: latest
+          keep-n-tagged: 3
+          delete-untagged: true
+          delete-orphaned-images: true
+          dry-run: false
+          validate: true
