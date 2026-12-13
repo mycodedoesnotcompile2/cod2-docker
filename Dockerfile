@@ -49,7 +49,7 @@ RUN set -eux; \
     export DEBIAN_FRONTEND=noninteractive; \
     dpkg --add-architecture i386; \
     $APT update; \
-    $APT install ca-certificates wget libc6-i386 libstdc++5:i386; \
+    $APT install ca-certificates procps wget libc6-i386 libstdc++5:i386; \
     $APT full-upgrade; \
     $APT purge 'exim4*' 'bsd-mailx*'; \
     $APT autoremove --purge; \
@@ -64,7 +64,7 @@ COPY --from=build /tmp/CoD2x/bin/linux/libCoD2x.so ./libCoD2x.so
 RUN chown ${SERVER_USER}:${SERVER_USER} cod2_lnxded libCoD2x.so && chmod +x cod2_lnxded libCoD2x.so
 
 # Server log (fs_homepath is ~/.callofduty2) goes to the container output
-RUN mkdir -p /home/${SERVER_USER}/.callofduty2/main/ && \
+RUN mkdir -p /home/${SERVER_USER}/.callofduty2/main && \
  ln -sf /dev/stdout /home/${SERVER_USER}/.callofduty2/main/games_mp.log && \
  chown -R ${SERVER_USER}:${SERVER_USER} /home/${SERVER_USER}/.callofduty2
 
@@ -84,7 +84,7 @@ HEALTHCHECK --interval=5s --timeout=1s --start-period=5s --retries=3 \
 USER ${SERVER_USER}
 
 # LD_PRELOAD is set only for the server process, not for the whole container
-ENTRYPOINT [ "env", "LD_PRELOAD=/home/${SERVER_USER}/libCoD2x.so", "./cod2_lnxded" ]
+ENTRYPOINT [ "env", "LD_PRELOAD=/home/cod2srvuser/libCoD2x.so", "./cod2_lnxded" ]
 
 # Auto-update is disabled: the image is rebuilt to update CoD2x (the updater can't replace files in the image)
 CMD [ "+set", "dedicated", "2", "+set", "net_port", "28960", "+set", "sv_update", "0", "+exec", "server.cfg" ]
