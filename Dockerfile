@@ -1,5 +1,5 @@
 # --- Build libCoD2x.so ---
-FROM --platform=linux/amd64 debian:trixie-slim AS build
+FROM --platform=linux/amd64 debian:bookworm-slim AS build
 
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
@@ -21,7 +21,7 @@ WORKDIR /tmp/CoD2x
 RUN mkdir -p bin/linux && make build_linux DEBUG=0
 
 # --- Server image --- #
-FROM --platform=linux/amd64 debian:trixie-slim AS server
+FROM --platform=linux/amd64 debian:bookworm-slim AS server
 
 WORKDIR /home/cod2
 ENV HOME=/home/cod2
