@@ -4,6 +4,7 @@ FROM --platform=linux/amd64 debian:bookworm-slim AS build
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN sed -i 's/Components: main/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
 RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive;
     dpkg --add-architecture i386; \
     $APT update; \
     $APT install ca-certificates gpgv wget git make cmake ninja-build g++-multilib libssl-dev:i386; \
@@ -28,6 +29,7 @@ ENV HOME=/home/cod2
 
 ARG APT="apt-get -y -qq --no-install-recommends -o APT::Keep-Downloaded-Packages=false -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive;
     dpkg --add-architecture i386; \
     $APT update; \
     $APT install ca-certificates wget libc6-i386 libstdc++5:i386; \
@@ -39,7 +41,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 RUN wget -nv "https://github.com/callofduty2x/CoD2x/raw/refs/heads/main/bin/linux/cod2_lnxded" -O "./cod2_lnxded" && \
-    echo "05e774a3ee9fb487d4ec8a3d7d8d8e667f8ae459653e3c9e60a1c55604d5a3a7 cod2_lnxded" | sha256sum -c
+    echo "6a3e0482e5c0ddb06e424c3c33dc9bdb719189a0b323447e5efcf758cc550ad69bf2e82f5fc9a4c24ed689bdbf1bbd382088474e5d363c2669b82ea0744ed1b8 cod2_lnxded" | sha512sum -c
 
 COPY --from=build /tmp/CoD2x/bin/linux/libCoD2x.so ./libCoD2x.so
 RUN chmod +x cod2_lnxded libCoD2x.so
